@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routes.applications import router as applications_router
+from routes.lifecycle import router as lifecycle_router
 
 app = FastAPI(
     title="SaaS Platform API",
@@ -21,6 +22,7 @@ app.add_middleware(
 
 # Register application management routes
 app.include_router(applications_router)
+app.include_router(lifecycle_router)
 
 
 @app.get("/")

@@ -98,6 +98,83 @@ def get_applications(db: Session = Depends(get_db)):
 
 
 # -------------------------
+# GET RECYCLE BIN APPLICATIONS
+# -------------------------
+
+@router.get("/recycle-bin")
+def get_recycle_bin(db: Session = Depends(get_db)):
+    return db.query(Application).filter(
+        Application.is_deleted.is_(True)
+    ).order_by(Application.deleted_at.desc()).all()
+
+
+# -------------------------
+# RESTORE APPLICATION
+# -------------------------
+
+@router.patch("/{application_id}/restore")
+def restore_application(
+    application_id: int,
+    db: Session = Depends(get_db)
+):
+    application = db.query(Application).filter(
+        Application.id == application_id,
+        Application.is_deleted.is_(True)
+    ).first()
+
+    if not application:
+        raise HTTPException(
+            status_code=404,
+            detail="Deleted application not found"
+        )
+
+    application.is_deleted = False
+    application.deleted_at = None
+
+    db.commit()
+    db.refresh(application)
+
+    return {
+        "message": "Application restored successfully",
+        "application_id": application.id,
+        "name": application.name
+    }
+
+
+# -------------------------
+# PERMANENTLY DELETE APPLICATION
+# -------------------------
+
+@router.delete("/{application_id}/permanent")
+def permanently_delete_application(
+    application_id: int,
+    db: Session = Depends(get_db)
+):
+    application = db.query(Application).filter(
+        Application.id == application_id,
+        Application.is_deleted.is_(True)
+    ).first()
+
+    if not application:
+        raise HTTPException(
+            status_code=404,
+            detail="Application not found in Recycle Bin"
+        )
+
+    application_name = application.name
+
+    db.delete(application)
+    db.commit()
+
+    return {
+        "message": "Application permanently deleted",
+        "application_id": application_id,
+        "name": application_name
+    }
+
+
+
+# -------------------------
 # GET APPLICATION DETAILS
 # -------------------------
 
