@@ -443,3 +443,160 @@
     flex-direction: column;
   }
 }
+
+
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.add-button,
+.submit-button {
+  background: #5475ef;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-button:hover,
+.submit-button:hover {
+  background: #405fcf;
+}
+
+.add-button:disabled,
+.submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.application-form {
+  background: #f8faff;
+  border: 1px solid #e3e9f5;
+  border-radius: 10px;
+  padding: 22px;
+  margin-bottom: 25px;
+}
+
+.application-form h3 {
+  margin: 0 0 20px;
+  font-size: 17px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #526079;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #dce2ed;
+  border-radius: 7px;
+  outline: none;
+  font-size: 13px;
+  color: #202b3c;
+  background: white;
+}
+
+.form-group input:focus {
+  border-color: #5475ef;
+  box-shadow: 0 0 0 3px rgba(84, 117, 239, 0.1);
+}
+
+.form-message {
+  background: #e3f8ed;
+  color: #168453;
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+.status-toggle-button {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-toggle-button.deactivate {
+  background: #fff0e8;
+  color: #d66a35;
+}
+
+.status-toggle-button.activate {
+  background: #e3f8ed;
+  color: #15965d;
+}
+
+.status-toggle-button:hover {
+  opacity: 0.8;
+}
+
+
+.health-check-button {
+  background: #edf2ff;
+  color: #5475cf;
+  border: 1px solid #dce5ff;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.health-check-button:hover {
+  background: #dce6ff;
+}
+
+.health-check-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.health-result {
+  margin-top: 15px;
+  padding: 12px;
+  background: #f5f7fb;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #526079;
+  overflow-wrap: anywhere;
+}
+
+.health-result p {
+  margin-top: 5px;
+}

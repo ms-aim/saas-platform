@@ -4,10 +4,25 @@ import './App.css'
 
 const API_URL = 'http://127.0.0.1:8000'
 
+const initialForm = {
+  name: '',
+  slug: '',
+  backend_url: '',
+  description: '',
+}
+
 function App() {
   const [dashboard, setDashboard] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState(initialForm)
+  const [submitting, setSubmitting] = useState(false)
+  const [formMessage, setFormMessage] = useState('')
+  const [healthChecks, setHealthChecks] = useState({})
+  const [checkingHealth, setCheckingHealth] = useState({})
+  const [editingApplication, setEditingApplication] = useState(null)
+  const [savingEdit, setSavingEdit] = useState(false)
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -34,9 +49,223 @@ function App() {
     fetchDashboard()
   }, [fetchDashboard])
 
-  const getStatusClass = (status) => {
-    return `status-badge ${status}`
+  const getStatusClass = (status) => `status-badge ${status}`
+
+  const handleInputChange = (event) => {
+    const { name, value } = event.target
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }))
   }
+
+  const handleRegister = async (event) => {
+    event.preventDefault()
+    setSubmitting(true)
+    setFormMessage('')
+
+    try {
+      const payload = {
+        name: formData.name.trim(),
+        slug: formData.slug.trim(),
+        backend_url: formData.backend_url.trim() || null,
+        description: formData.description.trim() || null,
+      }
+
+      const response = await fetch(`${API_URL}/applications/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          result.detail
+            ? typeof result.detail === 'string'
+              ? result.detail
+              : JSON.stringify(result.detail)
+            : 'Application registration failed'
+        )
+      }
+
+      setFormMessage('Application registered successfully!')
+      setFormData(initialForm)
+      setShowForm(false)
+      await fetchDashboard()
+    } catch (err) {
+      setFormMessage(err.message || 'Unable to register application')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+
+  const handleToggleStatus = async (application) => {
+    const newStatus = !application.is_active
+
+    try {
+      const response = await fetch(
+        `${API_URL}/applications/${application.id}/status?is_active=${newStatus}`,
+        {
+          method: 'PATCH',
+        }
+      )
+
+      if (!response.ok) {
+        const result = await response.json()
+        throw new Error(result.detail || 'Unable to update application status')
+      }
+
+      await fetchDashboard()
+    } catch (err) {
+      setError(err.message || 'Status update failed')
+    }
+  }
+
+
+  const handleCheckHealth = async (application) => {
+    const id = application.id
+
+    setCheckingHealth((previous) => ({
+      ...previous,
+      [id]: true,
+    }))
+
+    try {
+      const response = await fetch(
+        `${API_URL}/applications/${id}/health`
+      )
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'Health check failed')
+      }
+
+      setHealthChecks((previous) => ({
+        ...previous,
+        [id]: result,
+      }))
+
+      setDashboard((previous) => ({
+        ...previous,
+        applications: previous.applications.map((app) =>
+          app.id === id
+            ? { ...app, status: result.status }
+            : app
+        ),
+      }))
+    } catch (err) {
+      setHealthChecks((previous) => ({
+        ...previous,
+        [id]: {
+          status: 'error',
+          message: err.message,
+        },
+      }))
+    } finally {
+      setCheckingHealth((previous) => ({
+        ...previous,
+        [id]: false,
+      }))
+    }
+  }
+
+  const handleEdit = async (application) => {
+    try {
+      const response = await fetch(
+        `${API_URL}/applications/${application.id}`
+      )
+
+      if (!response.ok) {
+        throw new Error('Unable to load application details')
+      }
+
+      const result = await response.json()
+
+      setEditingApplication({
+        id: result.id,
+        name: result.name,
+        slug: result.slug,
+        backend_url: result.backend_url || '',
+        description: result.description || '',
+      })
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleSaveEdit = async (event) => {
+    event.preventDefault()
+    setSavingEdit(true)
+    setFormMessage('')
+
+    try {
+      const { id, ...payload } = editingApplication
+
+      const response = await fetch(`${API_URL}/applications/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: payload.name.trim(),
+          slug: payload.slug.trim(),
+          backend_url: payload.backend_url.trim() || null,
+          description: payload.description.trim() || null,
+        }),
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'Unable to update application')
+      }
+
+      setEditingApplication(null)
+      setFormMessage('Application updated successfully!')
+      await fetchDashboard()
+    } catch (err) {
+      setFormMessage(err.message)
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
+  const handleDelete = async (application) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${application.name}? This action cannot be undone.`
+    )
+
+    if (!confirmed) return
+
+    try {
+      const response = await fetch(
+        `${API_URL}/applications/${application.id}`,
+        {
+          method: 'DELETE',
+        }
+      )
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'Unable to delete application')
+      }
+
+      setFormMessage('Application deleted successfully!')
+      await fetchDashboard()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+
 
   return (
     <div className="dashboard">
@@ -140,7 +369,7 @@ function App() {
                   </div>
                   <h2>
                     {dashboard.total_applications -
-                     dashboard.active_applications}
+                      dashboard.active_applications}
                   </h2>
                   <p>Currently deactivated</p>
                 </div>
@@ -153,10 +382,178 @@ function App() {
                     <h2>Your Applications</h2>
                     <p>Overview of registered platform applications.</p>
                   </div>
-                  <span className="app-count">
-                    {dashboard.total_applications} Applications
-                  </span>
+
+                  <div className="section-actions">
+                    <span className="app-count">
+                      {dashboard.total_applications} Applications
+                    </span>
+
+                    <button
+                      className="add-button"
+                      onClick={() => {
+                        setShowForm(!showForm)
+                        setFormMessage('')
+                      }}
+                    >
+                      {showForm ? 'Cancel' : '+ Add Application'}
+                    </button>
+                  </div>
                 </div>
+
+                {formMessage && (
+                  <div className="form-message">
+                    {formMessage}
+                  </div>
+                )}
+
+                {showForm && (
+                  <form className="application-form" onSubmit={handleRegister}>
+                    <h3>Register New Application</h3>
+
+                    <div className="form-grid">
+                      <div className="form-group">
+                        <label>Application Name *</label>
+                        <input
+                          type="text"
+                          name="name"
+                          placeholder="e.g. Grocery Mall"
+                          value={formData.name}
+                          onChange={handleInputChange}
+                          required
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Application Slug *</label>
+                        <input
+                          type="text"
+                          name="slug"
+                          placeholder="e.g. grocery-mall"
+                          value={formData.slug}
+                          onChange={handleInputChange}
+                          required
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Backend URL</label>
+                        <input
+                          type="url"
+                          name="backend_url"
+                          placeholder="http://127.0.0.1:8002/"
+                          value={formData.backend_url}
+                          onChange={handleInputChange}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Description</label>
+                        <input
+                          type="text"
+                          name="description"
+                          placeholder="Describe your application"
+                          value={formData.description}
+                          onChange={handleInputChange}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="submit-button"
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Registering...' : 'Register Application'}
+                    </button>
+                  </form>
+                )}
+
+
+                {editingApplication && (
+                  <form
+                    className="application-form"
+                    onSubmit={handleSaveEdit}
+                  >
+                    <h3>Edit Application</h3>
+
+                    <div className="form-grid">
+                      <div className="form-group">
+                        <label>Application Name *</label>
+                        <input
+                          type="text"
+                          value={editingApplication.name}
+                          onChange={(e) =>
+                            setEditingApplication({
+                              ...editingApplication,
+                              name: e.target.value,
+                            })
+                          }
+                          required
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Application Slug *</label>
+                        <input
+                          type="text"
+                          value={editingApplication.slug}
+                          onChange={(e) =>
+                            setEditingApplication({
+                              ...editingApplication,
+                              slug: e.target.value,
+                            })
+                          }
+                          required
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Backend URL</label>
+                        <input
+                          type="url"
+                          value={editingApplication.backend_url}
+                          onChange={(e) =>
+                            setEditingApplication({
+                              ...editingApplication,
+                              backend_url: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Description</label>
+                        <input
+                          type="text"
+                          value={editingApplication.description}
+                          onChange={(e) =>
+                            setEditingApplication({
+                              ...editingApplication,
+                              description: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="submit-button"
+                      disabled={savingEdit}
+                    >
+                      {savingEdit ? 'Saving...' : 'Save Changes'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="health-check-button"
+                      onClick={() => setEditingApplication(null)}
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                )}
+
 
                 {dashboard.applications.length === 0 ? (
                   <div className="empty-state">
@@ -185,12 +582,55 @@ function App() {
                           <p>{application.backend_url || 'Not configured'}</p>
                         </div>
 
+
                         <div className="app-footer">
                           <span>
                             {application.is_active ? '● Active' : '● Inactive'}
                           </span>
+
                           <span>ID: {application.id}</span>
+
+                          <button
+                            className={`status-toggle-button ${application.is_active ? 'deactivate' : 'activate'
+                              }`}
+                            onClick={() => handleToggleStatus(application)}
+                          >
+                            {application.is_active ? 'Deactivate' : 'Activate'}
+                          </button>
+
+
+                          <button
+                            className="health-check-button"
+                            onClick={() => handleCheckHealth(application)}
+                            disabled={checkingHealth[application.id]}
+                          >
+                            {checkingHealth[application.id]
+                              ? 'Checking...'
+                              : 'Check Health'}
+                          </button>
+                          <button
+                            className="health-check-button"
+                            onClick={() => handleEdit(application)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="health-check-button"
+                            onClick={() => handleDelete(application)}
+                          >
+                            Delete
+                          </button>
+
                         </div>
+
+                        {healthChecks[application.id] && (
+                          <div className="health-result">
+                            <strong>
+                              Health: {healthChecks[application.id].status}
+                            </strong>
+                            <p>{healthChecks[application.id].message}</p>
+                          </div>
+                        )}
 
                       </div>
                     ))}

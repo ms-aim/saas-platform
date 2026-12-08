@@ -1,0 +1,9 @@
+backend platform
+ .\venv\Scripts\Activate.ps1  
+ uvicorn main:app --reload --host 127.0.0.1 --port 8000
+
+
+ backend bike-showroom
+  C:\MYProjects> cd .\saas-platform\backend\applications\bike-showroom\
+  .\venv\Scripts\Activate.ps1 
+  uvicorn main:app --reload --host 127.0.0.1 --port 8001
