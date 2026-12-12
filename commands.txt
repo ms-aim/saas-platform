@@ -13,3 +13,7 @@ C:\MYProjects> cd .\saas-platform\backend\platform\
   frontend platform
   PS C:\MYProjects> cd .\saas-platform\frontend\platform\
   npm run dev
+
+
+  get update
+  git pull origin main

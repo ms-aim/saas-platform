@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from services.health_checker import wait_for_application_health
 
 from database import get_db
 from models.application import Application
@@ -87,6 +88,20 @@ def start_managed_application(
                 status_code=500,
                 detail=result["message"]
             )
+
+        if result["status"] == "started":
+            health_result = wait_for_application_health(
+                config["health_check_url"]
+            )
+
+            result["health"] = health_result
+
+            if health_result["status"] != "healthy":
+                result["status"] = "unhealthy"
+                result["message"] = (
+                    "Application process started, "
+                    "but health verification failed"
+                )
 
         return result
 
